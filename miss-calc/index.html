@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>MISS CALCULATION</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Heebo & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@600;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --calc-body: #fdbb2d;
+      --calc-body-dark: #e69d18;
+      --calc-border: #7a4212;
+      --calc-screen: #b8e8f5;
+      --calc-screen-shine: #d9f5fc;
+      --calc-screen-text: #3a4f59;
+      --calc-key: #fff3c9;
+      --calc-key-shadow: #e0c784;
+      --calc-op: #ffe28a;
+      --calc-green: #4ad66d;
+      --calc-yellow: #ff8c42;
+      --calc-red: #e63946;
+      --calc-brown-text: #4a280b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #fdf6e3;
+      background-image: radial-gradient(#e8d7b0 1.2px, transparent 1.2px);
+      background-size: 20px 20px;
+      color: var(--calc-brown-text);
+      font-family: 'Heebo', sans-serif;
+      min-height: 100dvh;
+      width: 100%;
+      overflow-x: hidden;
+      padding-top: max(8px, env(safe-area-inset-top));
+      padding-bottom: max(12px, env(safe-area-inset-bottom));
+      padding-left: max(8px, env(safe-area-inset-left));
+      padding-right: max(8px, env(safe-area-inset-right));
+    }
+
+    button, .num-tile, .op-btn, .action-btn, .mini-btn {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Main Illustrated Calculator Body */
+    .calc-window {
+      position: relative;
+      background: linear-gradient(180deg, #ffca3a 0%, #f59e0b 100%);
+      border: 5px solid var(--calc-border);
+      border-radius: clamp(24px, 6vw, 36px);
+      box-shadow:
+        0 10px 0 #7a4212,
+        0 20px 35px rgba(122, 66, 18, 0.25),
+        inset 0 6px 0 rgba(255, 255, 255, 0.45),
+        inset 0 -8px 0 rgba(180, 90, 0, 0.28);
+    }
+
+    /* Cartoon White Highlight Arcs */
+    .calc-shine {
+      position: absolute;
+      top: 14px;
+      right: 16px;
+      width: 44px;
+      height: 18px;
+      border-top: 4px solid rgba(255, 255, 255, 0.78);
+      border-right: 4px solid rgba(255, 255, 255, 0.78);
+      border-top-right-radius: 22px;
+      pointer-events: none;
+    }
+
+    /* Solar Panel */
+    .solar-panel {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      background: #6c6358;
+      border: 3px solid var(--calc-border);
+      border-radius: 8px;
+      overflow: hidden;
+      height: clamp(22px, 5vw, 30px);
+      width: clamp(84px, 24vw, 118px);
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.18);
+      flex-shrink: 0;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Main Illustrated Calculator Body */
+    .calc-window {
+      position: relative;
+      background: linear-gradient(180deg, #ffca3a 0%, #f59e0b 100%);
+      border: 5px solid var(--calc-border);
+      border-radius: 36px;
+      box-shadow:
+        0 10px 0 #7a4212,
+        0 20px 35px rgba(122, 66, 18, 0.25),
+        inset 0 6px 0 rgba(255, 255, 255, 0.45),
+        inset 0 -8px 0 rgba(180, 90, 0, 0.28);
+    }
+
+    /* Cartoon White Highlight Arcs */
+    .calc-shine {
+      position: absolute;
+      top: 14px;
+      right: 16px;
+      width: 44px;
+      height: 18px;
+      border-top: 4px solid rgba(255, 255, 255, 0.78);
+      border-right: 4px solid rgba(255, 255, 255, 0.78);
+      border-top-right-radius: 22px;
+      pointer-events: none;
+    }
+
+    /* Solar Panel */
+    .solar-panel {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      background: #6c6358;
+      border: 3px solid var(--calc-border);
+      border-radius: 8px;
+      overflow: hidden;
+      height: 30px;
+      width: 118px;
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.18);
+    }
+    .solar-cell {
+      border-left: 1px solid rgba(50, 42, 34, 0.65);
+      background: linear-gradient(135deg, #82786c 0%, #5c5349 100%);
+    }
+    .solar-cell:last-child {
+      border-left: none;
+    }
+
+    /* LCD Screen */
+    .calc-screen {
+      background: linear-gradient(180deg, var(--calc-screen-shine) 0%, var(--calc-screen) 100%);
+      border: 4px solid var(--calc-border);
+      border-radius: 14px;
+      box-shadow:
+        inset 0 4px 0 rgba(58, 79, 89, 0.14),
+        inset 0 -2px 0 rgba(255, 255, 255, 0.5);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Small Top Utility Buttons */
+    .mini-btn {
+      background: var(--calc-key);
+      color: var(--calc-brown-text);
+      border: 3px solid var(--calc-border);
+      border-radius: 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 var(--calc-border);
+      transition: transform 0.06s ease, box-shadow 0.06s ease;
+    }
+    .mini-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--calc-border);
+    }
+    .mini-btn.active {
+      background: #4ad66d;
+      color: #0e3819;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #a89574;
+      border: 1.5px solid var(--calc-border);
+      display: inline-block;
+    }
+    .status-dot.on {
+      background: #2ecc71;
+    }
+
+    /* Number Tiles */
+    .num-tile {
+      background: var(--calc-key);
+      border: 4px solid var(--calc-border);
+      border-radius: 16px;
+      color: var(--calc-brown-text);
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 800;
+      font-size: 1.6rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      box-shadow: 0 5px 0 var(--calc-border), inset 0 -3px 0 var(--calc-key-shadow);
+      transition: transform 0.06s ease, box-shadow 0.06s ease, background 0.12s ease;
+    }
+    .num-tile:hover {
+      background: #fff8de;
+    }
+    .num-tile:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 var(--calc-border);
+    }
+
+    .num-tile.selected {
+      background: #ff9f43;
+      color: #3b1900;
+      box-shadow: 0 5px 0 var(--calc-border), inset 0 -3px 0 #d97706;
+    }
+
+    .num-tile.is-target {
+      background: #5ee67b;
+      color: #0a3614;
+      box-shadow: 0 5px 0 var(--calc-border), inset 0 -3px 0 #2ebd50;
+    }
+
+    .num-tile.is-new {
+      position: relative;
+      background: #b8e8f5;
+      color: #203742;
+      box-shadow: 0 5px 0 var(--calc-border), inset 0 -3px 0 #82c6d9;
+    }
+    .num-tile.is-new::after {
+      content: 'חדש';
+      position: absolute;
+      top: -9px;
+      right: 6px;
+      background: #ff8c42;
+      color: #ffffff;
+      border: 2px solid var(--calc-border);
+      border-radius: 6px;
+      font-family: 'Heebo', sans-serif;
+      font-size: 9px;
+      font-weight: 900;
+      line-height: 1;
+      padding: 2px 5px;
+    }
+
+    .num-tile.used {
+      background: rgba(122, 66, 18, 0.12);
+      border: 3px dashed rgba(122, 66, 18, 0.35);
+      color: transparent;
+      pointer-events: none;
+      box-shadow: none;
+    }
+
+    /* Operator Buttons */
+    .op-btn {
+      background: #ffe09e;
+      border: 4px solid var(--calc-border);
+      border-radius: 14px;
+      color: var(--calc-brown-text);
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 800;
+      font-size: 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      box-shadow: 0 4px 0 var(--calc-border), inset 0 -2px 0 #e6b85c;
+      transition: transform 0.06s ease, box-shadow 0.06s ease;
+    }
+    .op-btn:hover {
+      background: #ffeaad;
+    }
+    .op-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 var(--calc-border);
+    }
+    .op-btn.selected {
+      background: #5ee67b;
+      color: #0a3614;
+      box-shadow: 0 4px 0 var(--calc-border), inset 0 -2px 0 #2ebd50;
+    }
+
+    /* Action Buttons */
+    .action-btn {
+      background: #fff3c9;
+      border: 3.5px solid var(--calc-border);
+      border-radius: 12px;
+      color: var(--calc-brown-text);
+      font-family: 'Heebo', sans-serif;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      user-select: none;
+      box-shadow: 0 3.5px 0 var(--calc-border);
+      transition: transform 0.06s ease, box-shadow 0.06s ease;
+    }
+    .action-btn:hover {
+      background: #fff9e0;
+    }
+    .action-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1.5px 0 var(--calc-border);
+    }
+
+    @keyframes clipShake {
+      0%, 100% { transform: translateX(0); }
+      22% { transform: translateX(-5px); }
+      44% { transform: translateX(5px); }
+      66% { transform: translateX(-3px); }
+      88% { transform: translateX(3px); }
+    }
+    .clip-error {
+      animation: clipShake 0.28s ease;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.92); }
+      100% { transform: scale(1); }
+    }
+    .pop-in {
+      animation: popIn 0.14s ease-out;
+    }
+
+    /* Mobile Web Compact Optimization */
+    @media (max-width: 480px) {
+      .calc-window {
+        padding: 12px 12px 14px;
+        gap: 8px;
+        border-width: 4px;
+        box-shadow:
+          0 7px 0 #7a4212,
+          0 14px 24px rgba(122, 66, 18, 0.22),
+          inset 0 4px 0 rgba(255, 255, 255, 0.45),
+          inset 0 -6px 0 rgba(180, 90, 0, 0.28);
+      }
+      .calc-shine {
+        top: 10px;
+        right: 12px;
+        width: 32px;
+        height: 14px;
+      }
+      .calc-screen {
+        padding: 6px 12px;
+        border-width: 3px;
+      }
+      #targetValue {
+        font-size: clamp(2rem, 11vw, 2.75rem);
+      }
+      #historyBox {
+        min-height: 54px;
+        max-height: 92px;
+        overflow-y: auto;
+        padding: 6px;
+      }
+      .num-tile {
+        height: clamp(50px, 13.5vw, 60px);
+        font-size: clamp(1.3rem, 6vw, 1.55rem);
+        border-width: 3px;
+        border-radius: 13px;
+        box-shadow: 0 4px 0 var(--calc-border), inset 0 -2px 0 var(--calc-key-shadow);
+      }
+      .op-btn {
+        height: clamp(42px, 11vw, 48px);
+        font-size: 1.35rem;
+        border-width: 3px;
+        border-radius: 12px;
+      }
+      .action-btn {
+        height: 38px;
+        font-size: 12px;
+        border-width: 3px;
+      }
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-center py-2 px-2 sm:py-4 sm:px-4">
+
+  <!-- Illustrated Retro Calculator -->
+  <div class="calc-window w-full max-w-[390px] flex flex-col gap-2.5 sm:gap-3 p-3 sm:p-5">
+    <div class="calc-shine"></div>
+
+    <!-- Header: Title + Solar Panel -->
+    <div class="flex items-start justify-between gap-2 relative z-10">
+      <div class="flex flex-col gap-1">
+        <div class="flex items-center gap-1.5">
+          <h1 class="text-sm sm:text-base font-black mono tracking-tight text-[#4a280b] leading-none">
+            MISS CALCULATION
+          </h1>
+        </div>
+        <span class="text-[11px] font-extrabold text-[#7a4212] leading-none">
+          גברת קלקולציה
+        </span>
+      </div>
+
+      <!-- Solar Panel -->
+      <div class="solar-panel" aria-hidden="true">
+        <div class="solar-cell"></div>
+        <div class="solar-cell"></div>
+        <div class="solar-cell"></div>
+        <div class="solar-cell"></div>
+        <div class="solar-cell"></div>
+        <div class="solar-cell"></div>
+      </div>
+    </div>
+
+    <!-- Top Controls Row: Sound, Hint, Puzzle Tabs -->
+    <div class="flex items-center justify-between gap-2 relative z-10">
+      <div class="flex items-center gap-1.5">
+        <button type="button" id="btnSound" class="mini-btn" title="סאונד">
+          <span id="ledSound" class="status-dot on"></span>
+          <span>SFX</span>
+        </button>
+        <button type="button" id="btnHint" class="mini-btn" title="רמז">?</button>
+        <button type="button" id="btnRules" class="mini-btn !font-sans" title="הוראות">הוראות</button>
+      </div>
+
+      <div id="puzzleTabs" class="flex items-center gap-1" aria-label="בחירת שלב"></div>
+    </div>
+
+    <!-- LCD Target Display -->
+    <div class="calc-screen px-3.5 py-2 flex items-center justify-between" dir="ltr">
+      <div class="flex flex-col items-start gap-0.5">
+        <span class="text-[10px] mono font-extrabold text-[#3a4f59]/80 uppercase">TARGET</span>
+        <span id="parBadge" class="text-[10px] mono font-extrabold bg-[#fff3c9] text-[#4a280b] border-2 border-[#7a4212] rounded-md px-1.5 py-0.5 leading-none">PAR 3</span>
+      </div>
+      <div id="targetValue" class="mono font-black text-4xl sm:text-5xl text-[#2e404a] tracking-wider leading-none">240</div>
+    </div>
+
+    <!-- Status Toast & Steps Counter -->
+    <div class="flex items-center justify-between gap-2 min-h-[22px]">
+      <div id="statusToast" class="text-[11px] font-extrabold px-3 py-0.5 rounded-full transition-opacity duration-200 opacity-0 pointer-events-none"></div>
+      <span id="stepsBadge" class="text-[10px] mono font-extrabold text-[#6b390d] whitespace-nowrap">STEPS: 0</span>
+    </div>
+
+    <!-- History Box -->
+    <div id="historyBox" class="calc-screen p-2 min-h-[68px] flex flex-col justify-center gap-1">
+      <div id="historyEmpty" class="text-xs font-extrabold text-[#3a4f59]/75 text-center">
+        בחרו שני מספרים ופעולה
+      </div>
+      <div id="historyList" class="flex flex-col gap-1"></div>
+    </div>
+
+    <!-- Arrow Indicator: Previous result becomes the new tile -->
+    <div id="resultArrow" class="hidden items-center justify-center gap-1.5 -my-1.5 text-[11px] font-extrabold text-[#203742]">
+      <span class="bg-[#b8e8f5] border-2 border-[#7a4212] rounded-full px-2.5 py-0.5 shadow-sm flex items-center gap-1">
+        <span>↓</span>
+        <span id="resultArrowText">התוצאה החדשה בלוח</span>
+        <span>↓</span>
+      </span>
+    </div>
+
+    <!-- Number Tiles Grid (6 tiles) -->
+    <div id="tilesBoard" dir="ltr" class="grid grid-cols-3 gap-2.5 pt-1"></div>
+
+    <!-- Operators Row -->
+    <div id="opsRow" dir="ltr" class="grid grid-cols-4 gap-2 pt-0.5">
+      <button type="button" class="op-btn h-12" data-op="+">+</button>
+      <button type="button" class="op-btn h-12" data-op="-">−</button>
+      <button type="button" class="op-btn h-12" data-op="*">×</button>
+      <button type="button" class="op-btn h-12" data-op="/">÷</button>
+    </div>
+
+    <!-- Undo / Reset Controls -->
+    <div class="grid grid-cols-2 gap-2.5 pt-0.5">
+      <button type="button" id="btnUndo" class="action-btn h-10">↶ בטל צעד</button>
+      <button type="button" id="btnReset" class="action-btn h-10">↺ אפס לוח</button>
+    </div>
+
+    <footer class="flex items-center justify-center text-[11px] font-extrabold text-[#6b390d] pt-0.5">
+      <span>מספר ← פעולה ← מספר</span>
+    </footer>
+
+  </div>
+
+  <!-- Result Modal -->
+  <div id="resultModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#4a280b]/45 backdrop-blur-[2px] p-4">
+    <div class="calc-window w-full max-w-xs p-5 text-center flex flex-col gap-3">
+      <div>
+        <div id="modalBadge" class="inline-block text-[11px] mono font-extrabold px-3 py-0.5 rounded-full mb-2"></div>
+        <h2 id="modalTitle" class="text-2xl font-black text-[#4a280b]"></h2>
+        <p id="modalSubtitle" class="text-sm text-[#6b390d] mt-1 font-bold"></p>
+      </div>
+
+      <pre id="sharePreview" dir="rtl" class="calc-screen p-3 text-xs leading-relaxed mono font-bold text-[#2e404a] whitespace-pre-wrap select-all"></pre>
+
+      <div class="flex flex-col gap-2">
+        <button id="btnCopyShare" class="action-btn w-full py-2.5 text-sm !bg-[#5ee67b] !text-[#0a3614]">
+          העתק תוצאה
+        </button>
+        <div class="flex gap-2">
+          <button id="btnReplay" class="flex-1 py-2 text-sm action-btn">
+            שחק שוב
+          </button>
+          <button id="btnNextPuzzle" class="flex-1 py-2 text-sm action-btn">
+            שלב הבא
+          </button>
+        </div>
+        <button id="btnCloseModal" class="text-xs font-extrabold text-[#7a4212] hover:text-[#4a280b] mt-1 transition cursor-pointer">סגור</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rules / Instructions Modal -->
+  <div id="rulesModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#4a280b]/45 backdrop-blur-[2px] p-4">
+    <div class="calc-window w-full max-w-xs p-5 flex flex-col gap-3">
+      <div class="text-center">
+        <div class="inline-block text-[11px] mono font-extrabold px-3 py-0.5 rounded-full mb-1.5 bg-[#fff3c9] text-[#4a280b] border-2 border-[#7a4212]">
+          HOW TO PLAY
+        </div>
+        <h2 class="text-xl font-black text-[#4a280b]">איך משחקים?</h2>
+      </div>
+
+      <div class="calc-screen p-3 text-right text-xs leading-relaxed font-bold text-[#2e404a] flex flex-col gap-2">
+        <p><span class="text-[#7a4212] font-black">המטרה:</span> להגיע בדיוק אל מספר היעד (<span class="mono">TARGET</span>) בעזרת 6 המספרים שבלוח ופעולות החשבון (<span class="mono" dir="ltr">+ − × ÷</span>).</p>
+        <p><span class="text-[#7a4212] font-black">מהלך:</span> לוחצים על <b>מספר</b> ← בוחרים <b>פעולה</b> ← לוחצים על <b>מספר שני</b>.</p>
+        <p><span class="text-[#7a4212] font-black">תוצאה חדשה:</span> שני המספרים מוחלפים בתוצאה (מסומנת בתכלת עם התגית <span class="bg-[#ff8c42] text-white px-1 rounded text-[10px]">חדש</span>).</p>
+        <p><span class="text-[#7a4212] font-black">חוקים:</span> אסור לקבל תוצאה שלילית בחיסור, ובחילוק מותר רק חילוק שלם ללא שארית.</p>
+        <p class="pt-1 border-t border-[#7a4212]/25 text-[#4a280b]">
+          <span class="font-black">דוגמה (יעד 240):</span><br />
+          <span class="mono" dir="ltr">25 + 5 = 30</span> ואז <span class="mono" dir="ltr">30 × 8 = 240</span>
+        </p>
+      </div>
+
+      <button type="button" id="btnCloseRules" class="action-btn w-full py-2 text-sm !bg-[#5ee67b] !text-[#0a3614]">
+        הבנתי, בואו נשחק!
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. PUZZLES (6 numbers -> reach Target with +, -, *, /)
+    // =========================================================================
+    const PUZZLES = [
+      {
+        id: 1,
+        target: 240,
+        numbers: [2, 5, 8, 10, 25, 75],
+        par: 3,
+        hintText: '25 + 5 = 30, ואז 30 × 8 = 240'
+      },
+      {
+        id: 2,
+        target: 315,
+        numbers: [3, 4, 6, 9, 25, 50],
+        par: 3,
+        hintText: '50 − 5? לא, 25 + 10? נסו: 50 − (9 + 6) = 35, ואז 35 × 9 = 315'
+      },
+      {
+        id: 3,
+        target: 428,
+        numbers: [2, 4, 7, 10, 25, 100],
+        par: 3,
+        hintText: '100 × 4 = 400, 25 + 3? נסו: 100 + 7 = 107, ואז 107 × 4 = 428'
+      }
+    ];
+
+    const OP_SYMBOL = { '+': '+', '-': '−', '*': '×', '/': '÷' };
+
+    // =========================================================================
+    // 2. WEB AUDIO SYNTHESIZER
+    // =========================================================================
+    class MinimalSynth {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      playTone(freq, duration = 0.06, type = 'sine', volume = 0.05, delay = 0) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(volume, now + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      click() {
+        this.playTone(620, 0.025, 'square', 0.02);
+      }
+
+      step() {
+        this.playTone(440, 0.06, 'triangle', 0.04);
+        this.playTone(587.33, 0.08, 'triangle', 0.035, 0.04);
+      }
+
+      undo() {
+        this.playTone(280, 0.035, 'triangle', 0.03);
+      }
+
+      errorClip() {
+        this.playTone(150, 0.09, 'sawtooth', 0.03);
+        this.playTone(120, 0.11, 'sine', 0.03, 0.05);
+      }
+
+      winFanfare() {
+        const notes = [261.63, 329.63, 392.0, 523.25, 659.25];
+        notes.forEach((n, i) => {
+          this.playTone(n, 0.22, 'triangle', 0.05, i * 0.065);
+        });
+      }
+    }
+
+    const synth = new MinimalSynth();
+
+    // =========================================================================
+    // 3. STATE & DOM
+    // =========================================================================
+    let currentPuzzleIdx = 0;
+    let tiles = []; // { id, val, active }
+    let history = []; // snapshots + step text
+    let selectedTileId = null;
+    let selectedOp = null;
+    let lastResultTileId = null;
+    let won = false;
+    let lost = false;
+
+    const puzzleTabsEl = document.getElementById('puzzleTabs');
+    const targetValueEl = document.getElementById('targetValue');
+    const parBadgeEl = document.getElementById('parBadge');
+    const stepsBadgeEl = document.getElementById('stepsBadge');
+    const tilesBoardEl = document.getElementById('tilesBoard');
+    const opsRowEl = document.getElementById('opsRow');
+    const historyEmptyEl = document.getElementById('historyEmpty');
+    const historyListEl = document.getElementById('historyList');
+    const resultArrowEl = document.getElementById('resultArrow');
+    const resultArrowTextEl = document.getElementById('resultArrowText');
+    const statusToastEl = document.getElementById('statusToast');
+    const btnSound = document.getElementById('btnSound');
+    const ledSound = document.getElementById('ledSound');
+    const btnHint = document.getElementById('btnHint');
+    const btnRules = document.getElementById('btnRules');
+    const btnUndo = document.getElementById('btnUndo');
+    const btnReset = document.getElementById('btnReset');
+
+    const rulesModal = document.getElementById('rulesModal');
+    const btnCloseRules = document.getElementById('btnCloseRules');
+
+    const resultModal = document.getElementById('resultModal');
+    const modalBadge = document.getElementById('modalBadge');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalSubtitle = document.getElementById('modalSubtitle');
+    const sharePreview = document.getElementById('sharePreview');
+    const btnCopyShare = document.getElementById('btnCopyShare');
+    const btnReplay = document.getElementById('btnReplay');
+    const btnNextPuzzle = document.getElementById('btnNextPuzzle');
+    const btnCloseModal = document.getElementById('btnCloseModal');
+
+    let toastTimer = null;
+
+    function showToast(msg, type = 'info') {
+      statusToastEl.textContent = msg;
+      statusToastEl.className = 'text-[11px] font-extrabold px-3 py-0.5 rounded-full transition-opacity duration-200 opacity-100 border-2 border-[#7a4212]';
+      if (type === 'error') {
+        statusToastEl.classList.add('bg-[#ffccd5]', 'text-[#800f2f]');
+      } else if (type === 'success') {
+        statusToastEl.classList.add('bg-[#d8f3dc]', 'text-[#1b4332]');
+      } else if (type === 'amber') {
+        statusToastEl.classList.add('bg-[#fff3c9]', 'text-[#4a280b]');
+      } else {
+        statusToastEl.classList.add('bg-[#fff8e1]', 'text-[#4a280b]');
+      }
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        statusToastEl.classList.remove('opacity-100');
+        statusToastEl.classList.add('opacity-0');
+      }, 2400);
+    }
+
+    function getCurrentPuzzle() {
+      return PUZZLES[currentPuzzleIdx];
+    }
+
+    // =========================================================================
+    // 4. RENDERING
+    // =========================================================================
+    function renderPuzzleTabs() {
+      puzzleTabsEl.innerHTML = '';
+      PUZZLES.forEach((p, idx) => {
+        const btn = document.createElement('button');
+        const isActive = idx === currentPuzzleIdx;
+        btn.textContent = p.id;
+        btn.className = `mini-btn !px-2.5 !py-0.5 ${isActive ? 'active' : ''}`;
+        btn.addEventListener('click', () => loadPuzzle(idx));
+        puzzleTabsEl.appendChild(btn);
+      });
+    }
+
+    function renderTiles() {
+      const target = getCurrentPuzzle().target;
+      tilesBoardEl.innerHTML = '';
+
+      tiles.forEach(tile => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        let cls = 'num-tile h-16';
+        if (!tile.active) cls += ' used';
+        else if (tile.val === target) cls += ' is-target pop-in';
+        else if (tile.id === selectedTileId) cls += ' selected';
+        else if (tile.id === lastResultTileId) cls += ' is-new pop-in';
+        btn.className = cls;
+        btn.textContent = tile.active ? tile.val : '';
+        if (tile.active) {
+          btn.addEventListener('click', () => handleTileClick(tile.id));
+        }
+        tilesBoardEl.appendChild(btn);
+      });
+    }
+
+    function renderOps() {
+      opsRowEl.querySelectorAll('.op-btn').forEach(btn => {
+        btn.classList.toggle('selected', btn.dataset.op === selectedOp);
+      });
+    }
+
+    function renderHistory() {
+      stepsBadgeEl.textContent = `STEPS: ${history.length}`;
+      if (history.length === 0) {
+        historyEmptyEl.classList.remove('hidden');
+        historyListEl.innerHTML = '';
+        resultArrowEl.classList.add('hidden');
+        resultArrowEl.classList.remove('flex');
+        return;
+      }
+      historyEmptyEl.classList.add('hidden');
+      historyListEl.innerHTML = '';
+      history.forEach((item, idx) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between text-xs mono px-2 py-0.5 bg-[#fff3c9] border-2 border-[#d4b06a] rounded-lg';
+        row.setAttribute('dir', 'ltr');
+        row.innerHTML = `<span class="text-[#8a5d2e] font-bold">#${idx + 1}</span><span class="text-[#4a280b] font-extrabold">${item.expr}</span><span class="text-[#1f7a34] font-black">= ${item.result}</span>`;
+        historyListEl.appendChild(row);
+      });
+
+      const lastItem = history[history.length - 1];
+      resultArrowTextEl.textContent = `${lastItem.result} נוסף ללוח`;
+      resultArrowEl.classList.remove('hidden');
+      resultArrowEl.classList.add('flex');
+    }
+
+    function renderAll() {
+      const p = getCurrentPuzzle();
+      targetValueEl.textContent = p.target;
+      parBadgeEl.textContent = `PAR ${p.par}`;
+      renderPuzzleTabs();
+      renderTiles();
+      renderOps();
+      renderHistory();
+    }
+
+    // =========================================================================
+    // 5. GAME LOGIC
+    // =========================================================================
+    function handleTileClick(id) {
+      if (won || lost) return;
+
+      // Deselect same tile
+      if (selectedTileId === id) {
+        selectedTileId = null;
+        selectedOp = null;
+        synth.click();
+        renderAll();
+        return;
+      }
+
+      // First selection or switching first number before choosing an op
+      if (selectedTileId === null || selectedOp === null) {
+        selectedTileId = id;
+        synth.click();
+        renderAll();
+        return;
+      }
+
+      // Perform operation: firstTile [selectedOp] secondTile
+      const firstTile = tiles.find(t => t.id === selectedTileId);
+      const secondTile = tiles.find(t => t.id === id);
+      if (!firstTile || !secondTile) return;
+
+      const a = firstTile.val;
+      const b = secondTile.val;
+      let res = null;
+
+      if (selectedOp === '+') {
+        res = a + b;
+      } else if (selectedOp === '-') {
+        res = a - b;
+        if (res < 0) {
+          triggerError('אין תוצאות שליליות');
+          return;
+        }
+      } else if (selectedOp === '*') {
+        res = a * b;
+      } else if (selectedOp === '/') {
+        if (b === 0 || a % b !== 0) {
+          triggerError('מותר רק חילוק שלם');
+          return;
+        }
+        res = a / b;
+      }
+
+      // Save snapshot for Undo
+      history.push({
+        snapshot: tiles.map(t => ({ ...t })),
+        expr: `${a} ${OP_SYMBOL[selectedOp]} ${b}`,
+        result: res,
+        prevLastResultTileId: lastResultTileId
+      });
+
+      // Consume first tile, update second tile with result
+      firstTile.active = false;
+      secondTile.val = res;
+      lastResultTileId = secondTile.id;
+
+      selectedTileId = null;
+      selectedOp = null;
+
+      if (res === getCurrentPuzzle().target) {
+        won = true;
+        synth.winFanfare();
+        renderAll();
+        setTimeout(() => openModal(), 380);
+      } else {
+        const activeCount = tiles.filter(t => t.active).length;
+        if (activeCount === 1) {
+          lost = true;
+          synth.errorClip();
+          showToast('נשאר מספר אחד בלבד!', 'error');
+          renderAll();
+          setTimeout(() => openModal(), 450);
+        } else {
+          synth.step();
+          renderAll();
+        }
+      }
+    }
+
+    function handleOpClick(op) {
+      if (won || lost) return;
+      if (selectedTileId === null) {
+        triggerError('בחרו קודם מספר');
+        return;
+      }
+      selectedOp = selectedOp === op ? null : op;
+      synth.click();
+      renderOps();
+    }
+
+    function triggerError(msg) {
+      synth.errorClip();
+      showToast(msg, 'error');
+      tilesBoardEl.classList.remove('clip-error');
+      void tilesBoardEl.offsetWidth;
+      tilesBoardEl.classList.add('clip-error');
+    }
+
+    function handleUndo() {
+      if (history.length === 0) return;
+      const prev = history.pop();
+      tiles = prev.snapshot;
+      lastResultTileId = prev.prevLastResultTileId ?? null;
+      selectedTileId = null;
+      selectedOp = null;
+      won = false;
+      lost = false;
+      synth.undo();
+      renderAll();
+    }
+
+    function loadPuzzle(idx) {
+      currentPuzzleIdx = idx;
+      const p = getCurrentPuzzle();
+      tiles = p.numbers.map((val, i) => ({ id: i, val, active: true }));
+      history = [];
+      selectedTileId = null;
+      selectedOp = null;
+      lastResultTileId = null;
+      won = false;
+      lost = false;
+      closeModal();
+      renderAll();
+    }
+
+    // =========================================================================
+    // 6. SHARE MODAL & CONTROLS
+    // =========================================================================
+    function buildShareText() {
+      const p = getCurrentPuzzle();
+      const lines = history.map(h => `${h.expr} = ${h.result}`).join('\n');
+      if (lost) {
+        return `MISS CALCULATION #${p.id} (${history.length}/${p.par} צעדים)\nיעד: ${p.target}\n\n${lines}`;
+      }
+      return `MISS CALCULATION #${p.id} (${history.length}/${p.par} צעדים)\nיעד: ${p.target}\n\n${lines}`;
+    }
+
+    function openModal() {
+      const p = getCurrentPuzzle();
+      if (lost) {
+        modalBadge.textContent = 'לא הצלחתם';
+        modalBadge.className = 'inline-block text-[11px] font-extrabold px-3 py-0.5 rounded-full mb-2 bg-[#ffccd5] text-[#800f2f] border-2 border-[#7a4212]';
+        modalTitle.textContent = 'נשאר מספר אחד בלבד!';
+        const lastTile = tiles.find(t => t.active);
+        modalSubtitle.textContent = `הגעתם ל-${lastTile ? lastTile.val : ''} במקום ${p.target}. נסו שוב!`;
+      } else {
+        const isPerfect = history.length <= p.par;
+        modalBadge.textContent = isPerfect ? 'מושלם!' : 'כל הכבוד!';
+        modalBadge.className = 'inline-block text-[11px] font-extrabold px-3 py-0.5 rounded-full mb-2 bg-[#5ee67b] text-[#0a3614] border-2 border-[#7a4212]';
+        modalTitle.textContent = `פגיעה ביעד ${p.target}!`;
+        modalSubtitle.textContent = `פתרתם ב-${history.length} צעדים (יעד: ${p.par})`;
+      }
+      sharePreview.textContent = buildShareText();
+      resultModal.classList.remove('hidden');
+      resultModal.classList.add('flex');
+    }
+
+    function closeModal() {
+      resultModal.classList.add('hidden');
+      resultModal.classList.remove('flex');
+    }
+
+    opsRowEl.querySelectorAll('.op-btn').forEach(btn => {
+      btn.addEventListener('click', () => handleOpClick(btn.dataset.op));
+    });
+
+    btnUndo.addEventListener('click', handleUndo);
+    btnReset.addEventListener('click', () => loadPuzzle(currentPuzzleIdx));
+    btnHint.addEventListener('click', () => showToast(getCurrentPuzzle().hintText, 'amber'));
+
+    btnRules.addEventListener('click', () => {
+      synth.click();
+      rulesModal.classList.remove('hidden');
+      rulesModal.classList.add('flex');
+    });
+    btnCloseRules.addEventListener('click', () => {
+      synth.click();
+      rulesModal.classList.add('hidden');
+      rulesModal.classList.remove('flex');
+    });
+    rulesModal.addEventListener('click', (e) => {
+      if (e.target === rulesModal) {
+        rulesModal.classList.add('hidden');
+        rulesModal.classList.remove('flex');
+      }
+    });
+
+    btnSound.addEventListener('click', () => {
+      synth.enabled = !synth.enabled;
+      ledSound.classList.toggle('on', synth.enabled);
+      if (synth.enabled) synth.click();
+    });
+
+    btnCopyShare.addEventListener('click', () => {
+      const text = buildShareText();
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('הועתק ללוח', 'success');
+    });
+
+    btnReplay.addEventListener('click', () => loadPuzzle(currentPuzzleIdx));
+    btnNextPuzzle.addEventListener('click', () => loadPuzzle((currentPuzzleIdx + 1) % PUZZLES.length));
+    btnCloseModal.addEventListener('click', closeModal);
+
+    // Initialize
+    loadPuzzle(0);
+    rulesModal.classList.remove('hidden');
+    rulesModal.classList.add('flex');
+  </script>
+</body>
+</html>

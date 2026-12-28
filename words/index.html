@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>לוח מילים</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Heebo -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@500;700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Heebo', sans-serif;
+      background: linear-gradient(160deg, #f8fafc 0%, #eef2ff 50%, #f0fdfa 100%);
+      color: #0f172a;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      padding-top: max(12px, env(safe-area-inset-top));
+      padding-bottom: max(16px, env(safe-area-inset-bottom));
+    }
+
+    button {
+      touch-action: manipulation;
+    }
+
+    .letter-tile {
+      position: relative;
+      background: #ffffff;
+      border: 2px solid #e2e8f0;
+      border-bottom: 5px solid #cbd5e1;
+      border-radius: 16px;
+      font-weight: 900;
+      font-size: clamp(1.35rem, 6vw, 1.75rem);
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .letter-tile:hover {
+      background: #f8fafc;
+      border-color: #94a3b8;
+    }
+
+    .letter-tile:active {
+      transform: translateY(2px);
+      border-bottom-width: 3px;
+    }
+
+    .letter-tile.selected {
+      background: linear-gradient(180deg, #6366f1 0%, #4f46e5 100%);
+      border-color: #4338ca;
+      border-bottom-color: #312e81;
+      color: #ffffff;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 16px rgba(79, 70, 229, 0.25);
+    }
+
+    .letter-tile.selected .order-badge {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .order-badge {
+      position: absolute;
+      top: 4px;
+      right: 6px;
+      font-size: 10px;
+      font-weight: 800;
+      color: #e0e7ff;
+      opacity: 0;
+      transform: scale(0.5);
+      transition: all 0.12s ease;
+    }
+
+    .letter-tile.is-new {
+      background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 100%);
+      border-color: #38bdf8;
+      border-bottom-color: #0284c7;
+      color: #0c4a6e;
+    }
+
+    .letter-tile.is-new.selected {
+      background: linear-gradient(180deg, #6366f1 0%, #4f46e5 100%);
+      border-color: #4338ca;
+      border-bottom-color: #312e81;
+      color: #ffffff;
+    }
+
+    .new-badge {
+      position: absolute;
+      top: -7px;
+      left: 6px;
+      background: #0284c7;
+      color: #ffffff;
+      font-size: 9px;
+      font-weight: 900;
+      padding: 1px 5px;
+      border-radius: 6px;
+      line-height: 1.2;
+      box-shadow: 0 2px 4px rgba(2, 132, 199, 0.3);
+    }
+
+    .letter-tile.empty-slot {
+      background: rgba(255, 255, 255, 0.35);
+      border: 2px dashed #cbd5e1;
+      border-bottom: 2px dashed #cbd5e1;
+      box-shadow: none;
+      cursor: default;
+      pointer-events: none;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .shake {
+      animation: shake 0.3s ease;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.85); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .pop-in {
+      animation: popIn 0.18s ease-out;
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center px-3 py-2 sm:py-6">
+
+  <div class="w-full max-w-[420px] flex flex-col gap-3.5">
+
+    <!-- Header -->
+    <header class="flex items-center justify-between">
+      <div>
+        <h1 class="text-2xl font-black text-slate-900 leading-tight">לוח מילים</h1>
+        <p class="text-xs font-semibold text-slate-500">חברו אותיות וצרו כמה שיותר מילים</p>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <button id="btnRules" type="button" class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 shadow-sm hover:bg-slate-50">
+          הוראות
+        </button>
+        <button id="btnSound" type="button" class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 shadow-sm hover:bg-slate-50">
+          סאונד: <span id="soundLabel" class="text-emerald-600">פעיל</span>
+        </button>
+        <button id="btnFreeMode" type="button" class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 shadow-sm hover:bg-slate-50" title="מצב בדיקת מילון">
+          מילון: <span id="dictLabel" class="text-indigo-600">פעיל</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Stage & Score Card -->
+    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-3.5 flex flex-col gap-2.5">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span id="stageBadge" class="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-xs font-black">שלב 1</span>
+          <span id="wordsCountLabel" class="text-xs font-bold text-slate-500">0 מילים</span>
+        </div>
+        <div class="text-left">
+          <span id="scoreVal" class="text-lg font-black text-slate-900">0</span>
+          <span id="goalVal" class="text-xs font-bold text-slate-400">/ 15 נק׳</span>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+        <div id="progressBar" class="h-full bg-gradient-to-l from-indigo-500 to-teal-400 rounded-full transition-all duration-300" style="width: 0%;"></div>
+      </div>
+
+      <!-- Found Words Chips -->
+      <div id="foundWordsBox" class="min-h-[34px] max-h-[82px] overflow-y-auto flex flex-wrap gap-1.5 pt-0.5">
+        <span id="foundEmpty" class="text-xs font-medium text-slate-400">המילים שתמצאו יופיעו כאן...</span>
+      </div>
+    </section>
+
+    <!-- Current Word Display & Toast -->
+    <div id="currentWordCard" class="bg-white rounded-2xl border-2 border-slate-200 px-4 py-3 min-h-[64px] flex items-center justify-between gap-2 shadow-sm">
+      <div id="currentWordText" class="text-2xl sm:text-3xl font-black tracking-wide text-slate-800 min-h-[36px] flex items-center">
+        <span class="text-base font-bold text-slate-300">בחרו אותיות...</span>
+      </div>
+      <div id="toastMsg" class="text-xs font-extrabold px-2.5 py-1 rounded-lg opacity-0 transition-opacity duration-200 pointer-events-none whitespace-nowrap"></div>
+    </div>
+
+    <!-- 3x3 Letter Tiles Grid -->
+    <main id="boardGrid" class="grid grid-cols-3 gap-2.5 sm:gap-3 aspect-square w-full"></main>
+
+    <!-- Action Buttons -->
+    <div class="grid grid-cols-4 gap-2">
+      <button id="btnSubmit" type="button" class="col-span-2 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-black text-base shadow-md shadow-indigo-200 transition">
+        שלח מילה
+      </button>
+      <button id="btnBackspace" type="button" class="py-3 rounded-2xl bg-white hover:bg-slate-50 active:scale-[0.98] border border-slate-200 text-slate-700 font-extrabold text-sm shadow-sm transition">
+        ⌫ מחק
+      </button>
+      <button id="btnShuffle" type="button" class="py-3 rounded-2xl bg-white hover:bg-slate-50 active:scale-[0.98] border border-slate-200 text-slate-700 font-extrabold text-sm shadow-sm transition">
+        ⇄ ערבב
+      </button>
+    </div>
+
+    <button id="btnNextStage" type="button" class="hidden w-full py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 active:scale-[0.98] text-white font-black text-sm shadow-md shadow-emerald-200 transition">
+      עבור לשלב הבא ←
+    </button>
+
+  </div>
+
+  <!-- Rules / Instructions Modal -->
+  <div id="rulesModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4">
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-xs p-5 flex flex-col gap-3.5 pop-in">
+      <div class="text-center">
+        <div class="inline-block text-xs font-black px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 mb-2">
+          איך משחקים?
+        </div>
+        <h2 class="text-2xl font-black text-slate-900">לוח מילים</h2>
+      </div>
+
+      <div class="bg-slate-50 rounded-2xl border border-slate-200 p-3.5 text-right text-xs leading-relaxed font-semibold text-slate-700 flex flex-col gap-2">
+        <p><span class="text-indigo-700 font-black">המטרה:</span> להרכיב כמה שיותר מילים חוקיות בעברית מהקוביות שעל הלוח ולהגיע ליעד הנקודות של השלב.</p>
+        <p><span class="text-indigo-700 font-black">איך מרכיבים:</span> לוחצים על הקוביות לפי הסדר כדי ליצור מילה (מינימום 2 אותיות) ולוחצים <b>שלח מילה</b>.</p>
+        <p><span class="text-indigo-700 font-black">קובייה חדשה:</span> בכל מילה שנשלחת, הקוביות ששימשו לה נעלמות והמילה שנוצרה נכנסת במקומן כקובייה <span class="bg-sky-100 text-sky-800 px-1.5 py-0.5 rounded font-black">חדש</span> שאפשר להשתמש בה שוב!</p>
+        <p><span class="text-indigo-700 font-black">ניקוד:</span> 2 אותיות = 2 נק׳ • 3 אותיות = 4 נק׳ • 4+ אותיות = 7+ נק׳.</p>
+        <p><span class="text-indigo-700 font-black">טיפים:</span> אפשר ללחוץ על <b>ערבב</b> לסידור מחדש, או לכבות בדיקת מילון בלחצן <b>מילון</b> למעבר למצב חופשי.</p>
+      </div>
+
+      <button id="btnCloseRules" type="button" class="w-full py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm shadow-md shadow-indigo-200 transition">
+        הבנתי, בואו נשחק!
+      </button>
+    </div>
+  </div>
+
+  <!-- Stage Summary Modal -->
+  <div id="summaryModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4">
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-xs p-5 text-center flex flex-col gap-3.5 pop-in">
+      <div>
+        <div id="summaryBadge" class="inline-block text-xs font-black px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 mb-2">
+          סיום שלב
+        </div>
+        <h2 id="summaryTitle" class="text-2xl font-black text-slate-900">אין יותר צירופים!</h2>
+        <p id="summarySubtitle" class="text-sm font-semibold text-slate-500 mt-1"></p>
+      </div>
+
+      <div class="bg-slate-50 rounded-2xl border border-slate-200 p-3 flex items-center justify-around">
+        <div>
+          <div id="summaryScore" class="text-2xl font-black text-indigo-600">0</div>
+          <div class="text-[11px] font-bold text-slate-400">ציון</div>
+        </div>
+        <div class="w-px h-8 bg-slate-200"></div>
+        <div>
+          <div id="summaryWordsCount" class="text-2xl font-black text-emerald-600">0</div>
+          <div class="text-[11px] font-bold text-slate-400">מילים</div>
+        </div>
+      </div>
+
+      <div id="summaryWordsList" class="flex flex-wrap justify-center gap-1.5 max-h-24 overflow-y-auto"></div>
+
+      <div class="flex flex-col gap-2 pt-1">
+        <button id="btnModalNext" type="button" class="w-full py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm shadow-md shadow-indigo-200 transition">
+          לשלב הבא ←
+        </button>
+        <button id="btnModalReplay" type="button" class="w-full py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+          שחק שוב את השלב
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. STAGES & LETTERS
+    // =========================================================================
+    const STAGES = [
+      {
+        stage: 1,
+        goal: 12,
+        letters: ['של', 'ום', 'ים', 'ב', 'ר', 'א', 'ת', 'ד', 'ח']
+      },
+      {
+        stage: 2,
+        goal: 18,
+        letters: ['כל', 'בי', 'ת', 'ספ', 'ר', 'שמ', 'יר', 'ון', 'בן']
+      },
+      {
+        stage: 3,
+        goal: 24,
+        letters: ['מח', 'שב', 'ון', 'ע', 'יר', 'ק', 'ל', 'ם', 'בר']
+      },
+      {
+        stage: 4,
+        goal: 30,
+        letters: ['זמ', 'ן', 'חל', 'ום', 'שי', 'ר', 'דר', 'ך', 'תמ']
+      }
+    ];
+
+    const FINAL_TO_NORMAL = { 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' };
+    const NORMAL_TO_FINAL = { 'כ': 'ך', 'מ': 'ם', 'נ': 'ן', 'פ': 'ף', 'צ': 'ץ' };
+
+    function normalizeWord(word) {
+      return word.trim().split('').map(ch => FINAL_TO_NORMAL[ch] || ch).join('');
+    }
+
+    function formatFinalLetters(word) {
+      const chars = word.split('');
+      for (let i = 0; i < chars.length; i++) {
+        if (i < chars.length - 1) {
+          if (FINAL_TO_NORMAL[chars[i]]) chars[i] = FINAL_TO_NORMAL[chars[i]];
+        } else {
+          if (NORMAL_TO_FINAL[chars[i]]) chars[i] = NORMAL_TO_FINAL[chars[i]];
+        }
+      }
+      return chars.join('');
+    }
+
+    // Rich Common Hebrew Dictionary
+    const RAW_WORDS = [
+      'אב', 'אם', 'אח', 'אש', 'אף', 'אז', 'אל', 'את', 'אר', 'אד', 'אור', 'או', 'אי', 'אה',
+      'אחד', 'אחת', 'אחדים', 'אחדות',
+      'בא', 'באה', 'באים', 'באות', 'באו', 'בר', 'בן', 'בת', 'בד', 'בג', 'בז', 'בי', 'בו', 'בה', 'בם', 'בל',
+      'ברא', 'בראה', 'בראתי', 'בראת', 'בראתם', 'בראו', 'בורא', 'בוראת', 'בוראים', 'בוראות', 'יברא', 'תברא', 'נברא', 'נבראה', 'נבראים', 'נבראות', 'בריאה', 'בריאות',
+      'בנה', 'בנתה', 'בניתי', 'בנית', 'בנו', 'בונה', 'בונים', 'בונות', 'יבנה', 'תבנה', 'נבנה', 'נבנתה', 'בניין',
+      'בדק', 'בדקה', 'בדקתי', 'בדקו', 'בודק', 'בודקת', 'בודקים', 'בודקות', 'יבדוק', 'תבדוק', 'נבדק', 'בדיקה',
+      'בחר', 'בחרה', 'בחרתי', 'בחרו', 'בוחר', 'בוחרת', 'בוחרים', 'בוחרות', 'יבחר', 'תבחר', 'נבחר', 'בחירה',
+      'ברח', 'ברחה', 'ברחתי', 'ברחו', 'בורח', 'בורחת', 'בורחים', 'בורחות', 'יברח', 'תברח', 'בריחה',
+      'בישל', 'בישלה', 'בישלתי', 'בישלו', 'מבשל', 'מבשלת', 'מבשלים', 'מבשלות', 'יבשל', 'תבשל', 'בישול',
+      'גב', 'גל', 'גן', 'גג', 'גר', 'גז', 'גם', 'גס', 'גרם', 'גור', 'גיל',
+      'גר', 'גרה', 'גרתי', 'גרו', 'גרים', 'גרות', 'יגור', 'תגור', 'גדל', 'גדלה', 'גדלו', 'גדלים', 'גדלות', 'יגדל', 'תגדל',
+      'דם', 'דג', 'דב', 'דל', 'דף', 'דק', 'דור', 'דבר', 'דרך', 'דלת',
+      'דיבר', 'דיברה', 'דיברו', 'מדבר', 'מדברת', 'מדברים', 'מדברות', 'ידבר', 'תדבר', 'דיבור',
+      'הר', 'הוא', 'היא', 'הם', 'הן', 'הד', 'הל', 'הלך',
+      'הלכה', 'הלכתי', 'הלכו', 'הולך', 'הולכת', 'הולכים', 'הולכות', 'ילך', 'תלך', 'נלך', 'הליכה',
+      'הבין', 'הבינה', 'הבנתי', 'הבינו', 'מבין', 'מבינה', 'מבינים', 'מבינות', 'יבין', 'תבין', 'הבנה',
+      'הביא', 'הביאה', 'הבאתי', 'הביאו', 'מביא', 'מביאה', 'מביאים', 'מביאות', 'יביא', 'תביא',
+      'הגיד', 'הגידה', 'הגידו', 'מגיד', 'יגיד', 'תגיד', 'להגיד',
+      'הרגיש', 'מרגיש', 'מרגישה', 'מרגישים', 'מרגישות', 'ירגיש', 'תרגיש',
+      'התחיל', 'מתחיל', 'מתחילה', 'מתחילים', 'מתחילות', 'יתחיל', 'תתחיל',
+      'זמן', 'זמר', 'זה', 'זאת', 'זכר', 'זרם',
+      'זכרה', 'זכרתי', 'זכרו', 'זוכר', 'זוכרת', 'זוכרים', 'זוכרות', 'יזכור', 'תזכור', 'זיכרון',
+      'חם', 'חי', 'חג', 'חל', 'חק', 'חר', 'חש', 'חבר', 'חדר', 'חלב', 'חלום', 'חלון', 'חמה', 'חמר',
+      'חד', 'חדה', 'חדים', 'חדות', 'חדש', 'חדשה', 'חדשים', 'חדשות',
+      'חלם', 'חלמה', 'חלמתי', 'חלמו', 'חולם', 'חולמת', 'חולמים', 'חולמות', 'יחלום', 'תחלום',
+      'חשב', 'חשבה', 'חשבתי', 'חשבו', 'חושב', 'חושבת', 'חושבים', 'חושבות', 'יחשוב', 'תחשוב', 'חשיבה',
+      'חזר', 'חזרה', 'חזרתי', 'חזרו', 'חוזר', 'חוזרת', 'חוזרים', 'חוזרות', 'יחזור', 'תחזור', 'חזרה',
+      'ים', 'יד', 'יש', 'יום', 'יפה', 'ירח', 'ישר', 'ילד', 'יין', 'יחד',
+      'ידע', 'ידעה', 'ידעתי', 'ידעו', 'יודע', 'יודעת', 'יודעים', 'יודעות', 'יידע', 'תדע', 'ידיעה',
+      'יצא', 'יצאה', 'יצאתי', 'יצאו', 'יוצא', 'יוצאת', 'יוצאים', 'יוצאות', 'ייצא', 'תצא', 'יציאה',
+      'ירד', 'ירדה', 'ירדתי', 'ירדו', 'יורד', 'יורדת', 'יורדים', 'יורדות', 'יירד', 'תרד', 'ירידה',
+      'ישב', 'ישבה', 'ישבתי', 'ישבו', 'יושב', 'יושבת', 'יושבים', 'יושבות', 'יישב', 'תשב', 'ישיבה',
+      'ישן', 'ישנה', 'ישנתי', 'ישנו', 'ישנים', 'ישנות', 'יישן', 'תישן', 'שינה',
+      'כל', 'כך', 'כי', 'כף', 'כר', 'כס', 'כלב', 'כלי', 'כסף', 'כמה', 'כבר', 'כתר', 'כוכב',
+      'כתב', 'כתבה', 'כתבתי', 'כתבו', 'כותב', 'כותבת', 'כותבים', 'כותבות', 'יכתוב', 'תכתוב', 'כתיבה',
+      'לב', 'לא', 'לו', 'לה', 'לח', 'לץ', 'לך', 'למד', 'לחם', 'ליל', 'לשון',
+      'למדה', 'למדתי', 'למדו', 'לומד', 'לומדת', 'לומדים', 'לומדות', 'ילמד', 'תלמד', 'לימוד',
+      'לקח', 'לקחה', 'לקחתי', 'לקחו', 'לוקח', 'לוקחת', 'לוקחים', 'לוקחות', 'ייקח', 'תיקח', 'לקיחה',
+      'מי', 'מה', 'מר', 'מס', 'מת', 'מים', 'מלך', 'מלא', 'מחר', 'מילה', 'מלח', 'מגב', 'מחשבה', 'מחשב', 'מחשבון', 'מלון', 'מדבר', 'מרחב', 'מטרה',
+      'מצא', 'מצאה', 'מצאתי', 'מצאו', 'מוצא', 'מוצאת', 'מוצאים', 'מוצאות', 'ימצא', 'תמצא', 'מציאה',
+      'נר', 'נס', 'נהר', 'נחש', 'נפש', 'נעל',
+      'נסע', 'נסעה', 'נסעתי', 'נסעו', 'נוסע', 'נוסעת', 'נוסעים', 'נוסעות', 'ייסע', 'תיסע', 'נסיעה',
+      'נפל', 'נפלה', 'נפלתי', 'נפלו', 'נופל', 'נופלת', 'נופלים', 'נופלות', 'ייפול', 'תיפול', 'נפילה',
+      'נתן', 'נתנה', 'נתתי', 'נתנו', 'נותן', 'נותנת', 'נותנים', 'נותנות', 'ייתן', 'תיתן', 'נתינה',
+      'סל', 'סם', 'סוס', 'ספר', 'סוד', 'סיר', 'סדר', 'סרט',
+      'סגר', 'סגרה', 'סגרתי', 'סגרו', 'סוגר', 'סוגרת', 'סוגרים', 'סוגרות', 'יסגור', 'תסגור', 'סגירה',
+      'סיפר', 'סיפרה', 'סיפרו', 'מספר', 'מספרת', 'מספרים', 'מספרות', 'יספר', 'תספר', 'סיפור',
+      'עץ', 'עם', 'עד', 'ער', 'עז', 'על', 'עיר', 'עולם', 'ערב', 'עין', 'ענן', 'עור', 'עבודה',
+      'עבד', 'עבדה', 'עבדתי', 'עבדו', 'עובד', 'עובדת', 'עובדים', 'עובדות', 'יעבוד', 'תעבוד',
+      'עלה', 'עלתה', 'עליתי', 'עלו', 'עולה', 'עולים', 'עולות', 'יעלה', 'תעלה', 'עלייה',
+      'עמד', 'עמדה', 'עמדתי', 'עמדו', 'עומד', 'עומדת', 'עומדים', 'עומדות', 'יעמוד', 'תעמוד', 'עמידה',
+      'עשה', 'עשתה', 'עשיתי', 'עשו', 'עושה', 'עושים', 'עושות', 'יעשה', 'תעשה', 'עשייה',
+      'פה', 'פז', 'פח', 'פן', 'פיל', 'פרי', 'פרח', 'פעם', 'פתח',
+      'פתחה', 'פתחתי', 'פתחו', 'פותח', 'פותחת', 'פותחים', 'פותחות', 'יפתח', 'תפתח', 'פתיחה',
+      'צל', 'צב', 'צו', 'צד', 'צר', 'צמח', 'צבע', 'צפון',
+      'צחק', 'צחקה', 'צחקתי', 'צחקו', 'צוחק', 'צוחקת', 'צוחקים', 'צוחקות', 'יצחק', 'תצחק', 'צחוק',
+      'קו', 'קל', 'קם', 'קן', 'קץ', 'קר', 'קול', 'קיר', 'קשר', 'קפה', 'קיץ', 'קצב',
+      'קנה', 'קנתה', 'קניתי', 'קנו', 'קונה', 'קונים', 'קונות', 'יקנה', 'תקנה', 'קנייה',
+      'קרא', 'קראה', 'קראתי', 'קראו', 'קורא', 'קוראת', 'קוראים', 'קוראות', 'יקרא', 'תקרא', 'קריאה',
+      'רב', 'רך', 'רע', 'רץ', 'רק', 'רש', 'רוח', 'ראש', 'רגל', 'רחוב', 'רעם',
+      'ראה', 'ראתה', 'ראיתי', 'ראו', 'רואה', 'רואים', 'רואות', 'יראה', 'תראה', 'ראייה',
+      'רצה', 'רצתה', 'רציתי', 'רצו', 'רוצה', 'רוצים', 'רוצות', 'ירצה', 'תרצה', 'רצון',
+      'שם', 'של', 'שר', 'שן', 'שד', 'שיר', 'שלום', 'שמש', 'שמים', 'שדה', 'שעה', 'שקל', 'שבת', 'שוב', 'שמח', 'שחר', 'שקט', 'שכל', 'שלח', 'שמור', 'שמיר',
+      'שלח', 'שלחה', 'שלחתי', 'שלחו', 'שולח', 'שולחת', 'שולחים', 'שולחות', 'ישלח', 'תשלח', 'שליחה',
+      'שמר', 'שמרה', 'שמרתי', 'שמרו', 'שומר', 'שומרת', 'שומרים', 'שומרות', 'ישמור', 'תשמור', 'שמירה',
+      'שמע', 'שמעה', 'שמעתי', 'שמעו', 'שומע', 'שומעת', 'שומעים', 'שומעות', 'ישמע', 'תשמע', 'שמיעה',
+      'שתה', 'שתתה', 'שתיתי', 'שתו', 'שותה', 'שותים', 'שותות', 'ישתה', 'תשתה', 'שתייה',
+      'תו', 'תל', 'תם', 'תן', 'תור', 'תמר', 'תודה', 'תמונה',
+      'אכל', 'אכלה', 'אכלתי', 'אכלו', 'אוכל', 'אוכלת', 'אוכלים', 'אוכלות', 'יאכל', 'תאכל', 'אכילה',
+      'אמר', 'אמרה', 'אמרתי', 'אמרו', 'אומר', 'אומרת', 'אומרים', 'אומרות', 'יאמר', 'תאמר', 'אמירה',
+      'שדרות', 'שהם', 'שוהם', 'שפרעם', 'שומרון', 'שכם', 'שרון', 'שווייץ', 'שבד', 'שבדיה',
+      'תל', 'תבור', 'תקווה', 'תימן', 'תאילנד'
+    ];
+
+    const DICTIONARY = new Set(RAW_WORDS.map(normalizeWord));
+
+    // Load full free Hebrew word database (CC0, 196k+ words) from jsDelivr CDN
+    const EXT_DICT_URL = 'https://cdn.jsdelivr.net/gh/roni5604/hebrew-words-db@main/data/words.json';
+
+    async function loadExternalDictionary() {
+      const label = document.getElementById('dictLabel');
+      if (label) {
+        label.textContent = 'טוען...';
+        label.className = 'text-amber-600';
+      }
+      try {
+        const res = await fetch(EXT_DICT_URL);
+        if (!res.ok) throw new Error('Network error');
+        const words = await res.json();
+        if (Array.isArray(words)) {
+          for (let i = 0; i < words.length; i++) {
+            const w = words[i];
+            if (typeof w === 'string' && w.length >= 2) {
+              DICTIONARY.add(normalizeWord(w));
+            }
+          }
+          if (label && dictCheck) {
+            label.textContent = 'מלא';
+            label.className = 'text-emerald-600';
+          }
+          showToast(`נטענו ${DICTIONARY.size.toLocaleString()} מילים!`, 'success');
+        }
+      } catch (err) {
+        if (label && dictCheck) {
+          label.textContent = 'מקומי';
+          label.className = 'text-indigo-600';
+        }
+      }
+    }
+
+    // =========================================================================
+    // 2. SIMPLE WEB AUDIO
+    // =========================================================================
+    let audioCtx = null;
+    let soundEnabled = true;
+
+    function playTone(freq, dur = 0.06, type = 'sine', vol = 0.04, delay = 0) {
+      if (!soundEnabled) return;
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (!audioCtx) return;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(vol, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    }
+
+    // =========================================================================
+    // 3. STATE & DOM
+    // =========================================================================
+    let stageIdx = 0;
+    let tiles = [];
+    let selectedIds = [];
+    let foundWords = []; // { display, norm, pts }
+    let score = 0;
+    let dictCheck = true;
+
+    const stageBadge = document.getElementById('stageBadge');
+    const wordsCountLabel = document.getElementById('wordsCountLabel');
+    const scoreVal = document.getElementById('scoreVal');
+    const goalVal = document.getElementById('goalVal');
+    const progressBar = document.getElementById('progressBar');
+    const foundWordsBox = document.getElementById('foundWordsBox');
+    const foundEmpty = document.getElementById('foundEmpty');
+    const currentWordCard = document.getElementById('currentWordCard');
+    const currentWordText = document.getElementById('currentWordText');
+    const toastMsg = document.getElementById('toastMsg');
+    const boardGrid = document.getElementById('boardGrid');
+    const btnSubmit = document.getElementById('btnSubmit');
+    const btnBackspace = document.getElementById('btnBackspace');
+    const btnShuffle = document.getElementById('btnShuffle');
+    const btnNextStage = document.getElementById('btnNextStage');
+    const btnSound = document.getElementById('btnSound');
+    const soundLabel = document.getElementById('soundLabel');
+    const btnFreeMode = document.getElementById('btnFreeMode');
+    const dictLabel = document.getElementById('dictLabel');
+    const btnRules = document.getElementById('btnRules');
+    const rulesModal = document.getElementById('rulesModal');
+    const btnCloseRules = document.getElementById('btnCloseRules');
+    const summaryModal = document.getElementById('summaryModal');
+    const summaryBadge = document.getElementById('summaryBadge');
+    const summaryTitle = document.getElementById('summaryTitle');
+    const summarySubtitle = document.getElementById('summarySubtitle');
+    const summaryScore = document.getElementById('summaryScore');
+    const summaryWordsCount = document.getElementById('summaryWordsCount');
+    const summaryWordsList = document.getElementById('summaryWordsList');
+    const btnModalNext = document.getElementById('btnModalNext');
+    const btnModalReplay = document.getElementById('btnModalReplay');
+
+    let toastTimer = null;
+
+    function showToast(text, kind = 'info') {
+      toastMsg.textContent = text;
+      toastMsg.className = 'text-xs font-extrabold px-2.5 py-1 rounded-lg transition-opacity duration-200 opacity-100 whitespace-nowrap';
+      if (kind === 'error') toastMsg.classList.add('bg-rose-100', 'text-rose-700');
+      else if (kind === 'success') toastMsg.classList.add('bg-emerald-100', 'text-emerald-700');
+      else toastMsg.classList.add('bg-indigo-100', 'text-indigo-700');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastMsg.classList.remove('opacity-100');
+        toastMsg.classList.add('opacity-0');
+      }, 1900);
+    }
+
+    function getPoints(len) {
+      if (len <= 2) return 2;
+      if (len === 3) return 4;
+      if (len === 4) return 7;
+      return 10 + (len - 5) * 3;
+    }
+
+    // =========================================================================
+    // 4. RENDERING
+    // =========================================================================
+    function closeSummaryModal() {
+      summaryModal.classList.add('hidden');
+      summaryModal.classList.remove('flex');
+    }
+
+    function openSummaryModal() {
+      const st = STAGES[stageIdx];
+      const passed = score >= st.goal;
+      summaryBadge.textContent = `שלב ${st.stage} • ${passed ? 'עברתם את היעד!' : 'הסתיים'}`;
+      summaryBadge.className = passed
+        ? 'inline-block text-xs font-black px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 mb-2'
+        : 'inline-block text-xs font-black px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 mb-2';
+      summaryTitle.textContent = 'אין יותר צירופים!';
+      summarySubtitle.textContent = `יעד השלב היה ${st.goal} נק׳`;
+      summaryScore.textContent = score;
+      summaryWordsCount.textContent = foundWords.length;
+
+      summaryWordsList.innerHTML = '';
+      if (foundWords.length === 0) {
+        summaryWordsList.innerHTML = '<span class="text-xs text-slate-400 font-semibold">לא נמצאו מילים בשלב זה</span>';
+      } else {
+        foundWords.forEach(w => {
+          const chip = document.createElement('span');
+          chip.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-800 text-xs font-extrabold';
+          chip.innerHTML = `${w.display} <span class="text-[10px] text-indigo-500">+${w.pts}</span>`;
+          summaryWordsList.appendChild(chip);
+        });
+      }
+
+      summaryModal.classList.remove('hidden');
+      summaryModal.classList.add('flex');
+    }
+
+    // Check if there is at least one valid remaining move (2 to 4 tiles) on the board
+    function hasAnyPossibleMove() {
+      const active = tiles.filter(Boolean);
+      if (active.length < 2) return false;
+      if (!dictCheck) return true;
+
+      const foundSet = new Set(foundWords.map(w => w.norm));
+      const used = new Array(active.length).fill(false);
+
+      function dfs(currentStr, depth) {
+        if (depth >= 2) {
+          const norm = normalizeWord(currentStr);
+          if (!foundSet.has(norm) && DICTIONARY.has(norm)) {
+            return true;
+          }
+        }
+        if (depth >= 4) return false;
+
+        for (let i = 0; i < active.length; i++) {
+          if (used[i]) continue;
+          used[i] = true;
+          if (dfs(currentStr + active[i].ch, depth + 1)) return true;
+          used[i] = false;
+        }
+        return false;
+      }
+
+      return dfs('', 0);
+    }
+
+    function loadStage(idx) {
+      stageIdx = idx % STAGES.length;
+      const st = STAGES[stageIdx];
+      tiles = st.letters.map((ch, i) => ({ id: i, ch, isNew: false }));
+      selectedIds = [];
+      foundWords = [];
+      score = 0;
+      closeSummaryModal();
+      btnNextStage.classList.add('hidden');
+      renderAll();
+    }
+
+    function renderAll() {
+      const st = STAGES[stageIdx];
+      stageBadge.textContent = `שלב ${st.stage}`;
+      wordsCountLabel.textContent = `${foundWords.length} מילים`;
+      scoreVal.textContent = score;
+      goalVal.textContent = `/ ${st.goal} נק׳`;
+      const pct = Math.min(100, Math.round((score / st.goal) * 100));
+      progressBar.style.width = `${pct}%`;
+
+      if (score >= st.goal) {
+        btnNextStage.classList.remove('hidden');
+      }
+
+      // Found words chips
+      if (foundWords.length === 0) {
+        foundWordsBox.innerHTML = '';
+        foundWordsBox.appendChild(foundEmpty);
+        foundEmpty.classList.remove('hidden');
+      } else {
+        foundWordsBox.innerHTML = '';
+        [...foundWords].reverse().forEach(w => {
+          const chip = document.createElement('span');
+          chip.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-800 text-xs font-extrabold pop-in';
+          chip.innerHTML = `${w.display} <span class="text-[10px] text-indigo-500">+${w.pts}</span>`;
+          foundWordsBox.appendChild(chip);
+        });
+      }
+
+      // Current word
+      const rawWord = selectedIds.map(id => tiles.find(t => t && t.id === id)?.ch || '').join('');
+      if (rawWord.length === 0) {
+        currentWordText.innerHTML = '<span class="text-base font-bold text-slate-300">בחרו אותיות...</span>';
+      } else {
+        currentWordText.textContent = formatFinalLetters(rawWord);
+      }
+
+      // Board (always keep 9 slots)
+      boardGrid.innerHTML = '';
+      tiles.forEach(tile => {
+        if (!tile) {
+          const empty = document.createElement('div');
+          empty.className = 'letter-tile empty-slot';
+          boardGrid.appendChild(empty);
+          return;
+        }
+        const orderIdx = selectedIds.indexOf(tile.id);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const len = tile.ch.length;
+        const sizeCls = len >= 4
+          ? '!text-[clamp(0.75rem,3vw,0.95rem)]'
+          : len === 3
+            ? '!text-[clamp(0.9rem,3.6vw,1.1rem)]'
+            : len === 2
+              ? '!text-[clamp(1.05rem,4.5vw,1.35rem)]'
+              : '';
+        btn.className = `letter-tile ${tile.isNew ? 'is-new pop-in' : ''} ${orderIdx !== -1 ? 'selected' : ''} ${sizeCls}`;
+        const newTag = tile.isNew && orderIdx === -1 ? '<span class="new-badge">חדש</span>' : '';
+        btn.innerHTML = `${newTag}<span>${tile.ch}</span><span class="order-badge">${orderIdx !== -1 ? orderIdx + 1 : ''}</span>`;
+        btn.addEventListener('click', () => handleTileClick(tile.id));
+        boardGrid.appendChild(btn);
+      });
+    }
+
+    // =========================================================================
+    // 5. ACTIONS
+    // =========================================================================
+    function handleTileClick(id) {
+      const idx = selectedIds.indexOf(id);
+      if (idx !== -1) {
+        // Clicking the last selected letter removes it; clicking earlier truncates back to it
+        selectedIds = selectedIds.slice(0, idx);
+        playTone(320, 0.04, 'triangle', 0.03);
+      } else {
+        selectedIds.push(id);
+        playTone(520 + selectedIds.length * 40, 0.05, 'triangle', 0.04);
+      }
+      renderAll();
+    }
+
+    function triggerError(msg) {
+      playTone(170, 0.1, 'sawtooth', 0.03);
+      showToast(msg, 'error');
+      currentWordCard.classList.remove('shake');
+      void currentWordCard.offsetWidth;
+      currentWordCard.classList.add('shake');
+    }
+
+    function handleSubmit() {
+      const raw = selectedIds.map(id => tiles.find(t => t && t.id === id)?.ch || '').join('');
+      if (raw.length < 2) {
+        triggerError('מינימום 2 אותיות');
+        return;
+      }
+
+      const display = formatFinalLetters(raw);
+      const norm = normalizeWord(display);
+
+      if (foundWords.some(w => w.norm === norm)) {
+        triggerError('כבר מצאתם!');
+        selectedIds = [];
+        renderAll();
+        return;
+      }
+
+      if (dictCheck && !DICTIONARY.has(norm)) {
+        triggerError('לא במילון');
+        return;
+      }
+
+      const pts = getPoints(norm.length);
+      foundWords.push({ display, norm, pts });
+      score += pts;
+
+      // Replace the first used tile with the new word, and leave the other used slots empty
+      const usedSet = new Set(selectedIds);
+      const insertAt = tiles.findIndex(t => t && t.id === selectedIds[0]);
+      const activeIds = tiles.filter(Boolean).map(t => t.id);
+      const newTileId = Math.max(0, ...activeIds) + 1;
+      const newTile = { id: newTileId, ch: display, isNew: true };
+
+      tiles = tiles.map((t, i) => {
+        if (!t) return null;
+        if (i === insertAt) return newTile;
+        if (usedSet.has(t.id)) return null;
+        return { ...t, isNew: false };
+      });
+
+      selectedIds = [];
+
+      const reachedGoal = score >= STAGES[stageIdx].goal;
+      if (reachedGoal) {
+        [440, 554.37, 659.25].forEach((n, i) => playTone(n, 0.18, 'triangle', 0.045, i * 0.06));
+      } else {
+        playTone(523.25, 0.08, 'triangle', 0.04);
+        playTone(659.25, 0.1, 'triangle', 0.04, 0.05);
+      }
+
+      showToast(`מעולה! +${pts} נק׳`, 'success');
+      renderAll();
+
+      if (!hasAnyPossibleMove()) {
+        setTimeout(() => openSummaryModal(), 450);
+      }
+    }
+
+    function handleShuffle() {
+      playTone(400, 0.05, 'sine', 0.03);
+      for (let i = tiles.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [tiles[i], tiles[j]] = [tiles[j], tiles[i]];
+      }
+      renderAll();
+    }
+
+    btnSubmit.addEventListener('click', handleSubmit);
+    btnBackspace.addEventListener('click', () => {
+      if (selectedIds.length === 0) return;
+      selectedIds.pop();
+      playTone(300, 0.04, 'triangle', 0.03);
+      renderAll();
+    });
+    btnShuffle.addEventListener('click', handleShuffle);
+    btnNextStage.addEventListener('click', () => {
+      playTone(587.33, 0.09, 'triangle', 0.04);
+      loadStage(stageIdx + 1);
+    });
+    btnModalNext.addEventListener('click', () => {
+      playTone(587.33, 0.09, 'triangle', 0.04);
+      loadStage(stageIdx + 1);
+    });
+    btnModalReplay.addEventListener('click', () => {
+      playTone(440, 0.06, 'triangle', 0.03);
+      loadStage(stageIdx);
+    });
+
+    btnSound.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      soundLabel.textContent = soundEnabled ? 'פעיל' : 'כבוי';
+      soundLabel.className = soundEnabled ? 'text-emerald-600' : 'text-slate-400';
+    });
+
+    btnFreeMode.addEventListener('click', () => {
+      dictCheck = !dictCheck;
+      dictLabel.textContent = dictCheck ? (DICTIONARY.size > 5000 ? 'מלא' : 'פעיל') : 'חופשי';
+      dictLabel.className = dictCheck ? (DICTIONARY.size > 5000 ? 'text-emerald-600' : 'text-indigo-600') : 'text-amber-600';
+      showToast(dictCheck ? 'בדיקת מילון פעילה' : 'מצב חופשי (כל מילה מתקבלת)', 'info');
+    });
+
+    function openRulesModal() {
+      rulesModal.classList.remove('hidden');
+      rulesModal.classList.add('flex');
+    }
+
+    function closeRulesModal() {
+      rulesModal.classList.add('hidden');
+      rulesModal.classList.remove('flex');
+    }
+
+    btnRules.addEventListener('click', () => {
+      playTone(480, 0.05, 'triangle', 0.03);
+      openRulesModal();
+    });
+
+    btnCloseRules.addEventListener('click', () => {
+      playTone(580, 0.06, 'triangle', 0.035);
+      closeRulesModal();
+    });
+
+    rulesModal.addEventListener('click', (e) => {
+      if (e.target === rulesModal) closeRulesModal();
+    });
+
+    // Init
+    loadStage(0);
+    loadExternalDictionary();
+  </script>
+</body>
+</html>
