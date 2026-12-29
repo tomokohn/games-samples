@@ -176,13 +176,8 @@
         </div>
         <div class="text-left">
           <span id="scoreVal" class="text-lg font-black text-slate-900">0</span>
-          <span id="goalVal" class="text-xs font-bold text-slate-400">/ 15 נק׳</span>
+          <span class="text-xs font-bold text-slate-400">נק׳</span>
         </div>
-      </div>
-
-      <!-- Progress Bar -->
-      <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-        <div id="progressBar" class="h-full bg-gradient-to-l from-indigo-500 to-teal-400 rounded-full transition-all duration-300" style="width: 0%;"></div>
       </div>
 
       <!-- Found Words Chips -->
@@ -210,14 +205,10 @@
       <button id="btnBackspace" type="button" class="py-3 rounded-2xl bg-white hover:bg-slate-50 active:scale-[0.98] border border-slate-200 text-slate-700 font-extrabold text-sm shadow-sm transition">
         ⌫ מחק
       </button>
-      <button id="btnShuffle" type="button" class="py-3 rounded-2xl bg-white hover:bg-slate-50 active:scale-[0.98] border border-slate-200 text-slate-700 font-extrabold text-sm shadow-sm transition">
-        ⇄ ערבב
+      <button id="btnHint" type="button" class="py-3 rounded-2xl bg-amber-100 hover:bg-amber-200 active:scale-[0.98] border border-amber-300 text-amber-800 font-extrabold text-sm shadow-sm transition">
+        רמז
       </button>
     </div>
-
-    <button id="btnNextStage" type="button" class="hidden w-full py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 active:scale-[0.98] text-white font-black text-sm shadow-md shadow-emerald-200 transition">
-      עבור לשלב הבא ←
-    </button>
 
   </div>
 
@@ -232,11 +223,11 @@
       </div>
 
       <div class="bg-slate-50 rounded-2xl border border-slate-200 p-3.5 text-right text-xs leading-relaxed font-semibold text-slate-700 flex flex-col gap-2">
-        <p><span class="text-indigo-700 font-black">המטרה:</span> להרכיב כמה שיותר מילים חוקיות בעברית מהקוביות שעל הלוח ולהגיע ליעד הנקודות של השלב.</p>
+        <p><span class="text-indigo-700 font-black">המטרה:</span> להרכיב את כל המילים האפשריות בעברית מהקוביות שעל הלוח. לשלב הבא עוברים רק כשלא נשארו צירופים.</p>
         <p><span class="text-indigo-700 font-black">איך מרכיבים:</span> לוחצים על הקוביות לפי הסדר כדי ליצור מילה (מינימום 2 אותיות) ולוחצים <b>שלח מילה</b>.</p>
         <p><span class="text-indigo-700 font-black">קובייה חדשה:</span> בכל מילה שנשלחת, הקוביות ששימשו לה נעלמות והמילה שנוצרה נכנסת במקומן כקובייה <span class="bg-sky-100 text-sky-800 px-1.5 py-0.5 rounded font-black">חדש</span> שאפשר להשתמש בה שוב!</p>
         <p><span class="text-indigo-700 font-black">ניקוד:</span> 2 אותיות = 2 נק׳ • 3 אותיות = 4 נק׳ • 4+ אותיות = 7+ נק׳.</p>
-        <p><span class="text-indigo-700 font-black">טיפים:</span> אפשר ללחוץ על <b>ערבב</b> לסידור מחדש, או לכבות בדיקת מילון בלחצן <b>מילון</b> למעבר למצב חופשי.</p>
+        <p><span class="text-indigo-700 font-black">טיפים:</span> נתקעתם? <b>רמז</b> מסמן מילה אפשרית. אפשר גם לכבות בדיקת מילון בלחצן <b>מילון</b> למעבר למצב חופשי.</p>
       </div>
 
       <button id="btnCloseRules" type="button" class="w-full py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm shadow-md shadow-indigo-200 transition">
@@ -288,22 +279,18 @@
     const STAGES = [
       {
         stage: 1,
-        goal: 12,
         letters: ['של', 'ום', 'ים', 'ב', 'ר', 'א', 'ת', 'ד', 'ח']
       },
       {
         stage: 2,
-        goal: 18,
         letters: ['כל', 'בי', 'ת', 'ספ', 'ר', 'שמ', 'יר', 'ון', 'בן']
       },
       {
         stage: 3,
-        goal: 24,
         letters: ['מח', 'שב', 'ון', 'ע', 'יר', 'ק', 'ל', 'ם', 'בר']
       },
       {
         stage: 4,
-        goal: 30,
         letters: ['זמ', 'ן', 'חל', 'ום', 'שי', 'ר', 'דר', 'ך', 'תמ']
       }
     ];
@@ -403,7 +390,8 @@
       'תל', 'תבור', 'תקווה', 'תימן', 'תאילנד'
     ];
 
-    const DICTIONARY = new Set(RAW_WORDS.map(normalizeWord));
+    const COMMON_WORDS = RAW_WORDS.map(normalizeWord);
+    const DICTIONARY = new Set(COMMON_WORDS);
 
     // Load full free Hebrew word database (CC0, 196k+ words) from jsDelivr CDN
     const EXT_DICT_URL = 'https://cdn.jsdelivr.net/gh/roni5604/hebrew-words-db@main/data/words.json';
@@ -437,6 +425,8 @@
           label.className = 'text-indigo-600';
         }
       }
+      dictLoading = false;
+      checkStageEnd();
     }
 
     // =========================================================================
@@ -476,12 +466,12 @@
     let foundWords = []; // { display, norm, pts }
     let score = 0;
     let dictCheck = true;
+    let dictLoading = true;
+    let stageDone = false;
 
     const stageBadge = document.getElementById('stageBadge');
     const wordsCountLabel = document.getElementById('wordsCountLabel');
     const scoreVal = document.getElementById('scoreVal');
-    const goalVal = document.getElementById('goalVal');
-    const progressBar = document.getElementById('progressBar');
     const foundWordsBox = document.getElementById('foundWordsBox');
     const foundEmpty = document.getElementById('foundEmpty');
     const currentWordCard = document.getElementById('currentWordCard');
@@ -490,8 +480,7 @@
     const boardGrid = document.getElementById('boardGrid');
     const btnSubmit = document.getElementById('btnSubmit');
     const btnBackspace = document.getElementById('btnBackspace');
-    const btnShuffle = document.getElementById('btnShuffle');
-    const btnNextStage = document.getElementById('btnNextStage');
+    const btnHint = document.getElementById('btnHint');
     const btnSound = document.getElementById('btnSound');
     const soundLabel = document.getElementById('soundLabel');
     const btnFreeMode = document.getElementById('btnFreeMode');
@@ -541,13 +530,9 @@
 
     function openSummaryModal() {
       const st = STAGES[stageIdx];
-      const passed = score >= st.goal;
-      summaryBadge.textContent = `שלב ${st.stage} • ${passed ? 'עברתם את היעד!' : 'הסתיים'}`;
-      summaryBadge.className = passed
-        ? 'inline-block text-xs font-black px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 mb-2'
-        : 'inline-block text-xs font-black px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 mb-2';
+      summaryBadge.textContent = `שלב ${st.stage} • הסתיים`;
       summaryTitle.textContent = 'אין יותר צירופים!';
-      summarySubtitle.textContent = `יעד השלב היה ${st.goal} נק׳`;
+      summarySubtitle.textContent = 'סיימתם את כל האפשרויות בלוח';
       summaryScore.textContent = score;
       summaryWordsCount.textContent = foundWords.length;
 
@@ -567,34 +552,46 @@
       summaryModal.classList.add('flex');
     }
 
-    // Check if there is at least one valid remaining move (2 to 4 tiles) on the board
-    function hasAnyPossibleMove() {
-      const active = tiles.filter(Boolean);
-      if (active.length < 2) return false;
-      if (!dictCheck) return true;
-
-      const foundSet = new Set(foundWords.map(w => w.norm));
-      const used = new Array(active.length).fill(false);
-
-      function dfs(currentStr, depth) {
-        if (depth >= 2) {
-          const norm = normalizeWord(currentStr);
-          if (!foundSet.has(norm) && DICTIONARY.has(norm)) {
-            return true;
-          }
-        }
-        if (depth >= 4) return false;
-
-        for (let i = 0; i < active.length; i++) {
-          if (used[i]) continue;
-          used[i] = true;
-          if (dfs(currentStr + active[i].ch, depth + 1)) return true;
-          used[i] = false;
-        }
-        return false;
+    // Tile ids that spell the word, using each tile at most once (null if impossible)
+    function composeWord(word, parts, used) {
+      if (word.length === 0) return [];
+      for (const { id, text } of parts) {
+        if (used.has(id) || !word.startsWith(text)) continue;
+        used.add(id);
+        const rest = composeWord(word.slice(text.length), parts, used);
+        used.delete(id);
+        if (rest) return [ id, ...rest ];
       }
+      return null;
+    }
 
-      return dfs('', 0);
+    // Tile ids of one valid remaining move, common words first (null if none left)
+    function findMove() {
+      const parts = tiles.filter(Boolean).map(t => ({ id: t.id, text: normalizeWord(t.ch) }));
+      const foundSet = new Set(foundWords.map(w => w.norm));
+      // In free mode any single tile or pair of tiles counts as a word
+      const wordLists = dictCheck
+        ? [ COMMON_WORDS, DICTIONARY ]
+        : [ parts.flatMap(a => [ a.text, ...parts.filter(b => b !== a).map(b => a.text + b.text) ]) ];
+
+      for (const words of wordLists) {
+        for (const word of words) {
+          if (word.length < 2 || foundSet.has(word)) continue;
+          const ids = composeWord(word, parts, new Set());
+          if (ids) return ids;
+        }
+      }
+      return null;
+    }
+
+    // Ends the stage once every option is used up (waits for the full dictionary first)
+    function checkStageEnd() {
+      if (stageDone || (dictCheck && dictLoading) || findMove()) return;
+      stageDone = true;
+      setTimeout(() => {
+        [ 440, 554.37, 659.25 ].forEach((n, i) => playTone(n, 0.18, 'triangle', 0.045, i * 0.06));
+        openSummaryModal();
+      }, 450);
     }
 
     function loadStage(idx) {
@@ -604,8 +601,8 @@
       selectedIds = [];
       foundWords = [];
       score = 0;
+      stageDone = false;
       closeSummaryModal();
-      btnNextStage.classList.add('hidden');
       renderAll();
     }
 
@@ -614,13 +611,6 @@
       stageBadge.textContent = `שלב ${st.stage}`;
       wordsCountLabel.textContent = `${foundWords.length} מילים`;
       scoreVal.textContent = score;
-      goalVal.textContent = `/ ${st.goal} נק׳`;
-      const pct = Math.min(100, Math.round((score / st.goal) * 100));
-      progressBar.style.width = `${pct}%`;
-
-      if (score >= st.goal) {
-        btnNextStage.classList.remove('hidden');
-      }
 
       // Found words chips
       if (foundWords.length === 0) {
@@ -739,29 +729,26 @@
 
       selectedIds = [];
 
-      const reachedGoal = score >= STAGES[stageIdx].goal;
-      if (reachedGoal) {
-        [440, 554.37, 659.25].forEach((n, i) => playTone(n, 0.18, 'triangle', 0.045, i * 0.06));
-      } else {
-        playTone(523.25, 0.08, 'triangle', 0.04);
-        playTone(659.25, 0.1, 'triangle', 0.04, 0.05);
-      }
+      playTone(523.25, 0.08, 'triangle', 0.04);
+      playTone(659.25, 0.1, 'triangle', 0.04, 0.05);
 
       showToast(`מעולה! +${pts} נק׳`, 'success');
       renderAll();
-
-      if (!hasAnyPossibleMove()) {
-        setTimeout(() => openSummaryModal(), 450);
-      }
+      checkStageEnd();
     }
 
-    function handleShuffle() {
-      playTone(400, 0.05, 'sine', 0.03);
-      for (let i = tiles.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [tiles[i], tiles[j]] = [tiles[j], tiles[i]];
+    // Marks the tiles of a possible word; the player still submits it
+    function handleHint() {
+      if (stageDone) return;
+      const ids = findMove();
+      if (!ids) {
+        showToast('המילון עדיין נטען', 'info');
+        return;
       }
+      selectedIds = ids;
+      playTone(660, 0.08, 'sine', 0.04);
       renderAll();
+      showToast('רמז מסומן', 'info');
     }
 
     btnSubmit.addEventListener('click', handleSubmit);
@@ -771,11 +758,7 @@
       playTone(300, 0.04, 'triangle', 0.03);
       renderAll();
     });
-    btnShuffle.addEventListener('click', handleShuffle);
-    btnNextStage.addEventListener('click', () => {
-      playTone(587.33, 0.09, 'triangle', 0.04);
-      loadStage(stageIdx + 1);
-    });
+    btnHint.addEventListener('click', handleHint);
     btnModalNext.addEventListener('click', () => {
       playTone(587.33, 0.09, 'triangle', 0.04);
       loadStage(stageIdx + 1);
@@ -796,6 +779,7 @@
       dictLabel.textContent = dictCheck ? (DICTIONARY.size > 5000 ? 'מלא' : 'פעיל') : 'חופשי';
       dictLabel.className = dictCheck ? (DICTIONARY.size > 5000 ? 'text-emerald-600' : 'text-indigo-600') : 'text-amber-600';
       showToast(dictCheck ? 'בדיקת מילון פעילה' : 'מצב חופשי (כל מילה מתקבלת)', 'info');
+      checkStageEnd();
     });
 
     function openRulesModal() {
